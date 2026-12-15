@@ -1,6 +1,5 @@
 # Atlas Chat
 
-![Web CI](https://github.com/Arax7X/atlas-chat/actions/workflows/node.yml/badge.svg)
 
 Atlas Chat is an original Next.js conversation interface that can connect to a configurable HTTP chat endpoint.
 
