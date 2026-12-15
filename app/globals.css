@@ -25,6 +25,7 @@ aside { display: flex; flex-direction: column; border-right: 1px solid #203149; 
 .conversation header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #203149; padding: 0 24px; }
 .conversation header button { border: 0; color: #8194a8; background: transparent; }
 .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; background: #61d6a8; }
+.status-dot.idle { background: #f2bd62; }
 .messages { width: min(760px, calc(100% - 48px)); margin: 0 auto; padding: 32px 0; overflow-y: auto; }
 .messages article { display: flex; gap: 12px; margin-bottom: 22px; }
 .messages article.user { flex-direction: row-reverse; }
