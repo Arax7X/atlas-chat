@@ -1,29 +1,59 @@
 # Atlas Chat
 
+A clean chat interface for any OpenAI-compatible API: OpenAI, Groq, Together, OpenRouter, or a model running on your own machine with Ollama or LM Studio. Replies stream in as they're written, conversations are saved in your browser, and your API key stays on the server.
 
-Atlas Chat is an original Next.js conversation interface that can connect to a configurable HTTP chat endpoint.
+![Atlas Chat answering in demo mode, with saved conversations grouped by day](docs/conversation.png)
 
 ## Features
 
-- Conversation-style interface
-- User and assistant message rendering
-- Loading and error states
-- Keyboard submit with Shift+Enter for new lines
-- API endpoint configuration through an environment variable
+- **Streaming replies.** The answer appears as the model writes it, and a Stop button cancels it.
+- **Saved conversations.** They're kept in your browser and grouped into Today, Yesterday and Earlier, and each can be reopened or deleted.
+- **Full context.** The whole conversation is sent, so follow-up questions work. The last 30 messages are kept.
+- **Safe formatting.** Code blocks have a copy button, and bold, lists and links are supported. Replies are never inserted as HTML, and only `http` and `https` links are clickable.
+- **Private API key.** The browser talks to `/api/chat` on your own server, which adds the key, so the key never reaches visitors.
+- **Clear errors.** A wrong key, an unknown model or rate limiting each get a specific message and a **Try again** button.
+- **Export.** Save any conversation as Markdown.
+- **Demo mode.** With nothing configured it still works and explains how to connect a model.
 
-## Development
+## Connect a model
+
+Copy `.env.example` to `.env.local` and fill it in:
+
+```env
+CHAT_API_URL=https://api.openai.com/v1/chat/completions
+CHAT_API_KEY=sk-...
+CHAT_MODEL=gpt-4o-mini
+CHAT_SYSTEM_PROMPT=You are a concise, friendly assistant.
+```
+
+For a local model with [Ollama](https://ollama.com), no key is needed:
+
+```env
+CHAT_API_URL=http://localhost:11434/v1/chat/completions
+CHAT_MODEL=llama3.2
+```
+
+## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:3000
+npm test           # 46 tests
+npm run build && npm start
 ```
 
-Without a configured endpoint, the demo remains functional and explains how to connect an API.
+## How it's built
 
-Set an endpoint by copying `.env.example` to `.env.local`:
+| File | What it does |
+| --- | --- |
+| `lib/handler.js` | The `/api/chat` route: checks input, calls the API, turns its stream into plain text |
+| `lib/chat-request.js` | Message validation, request body and the streaming (SSE) parser |
+| `lib/conversations.js` | Saving, loading, titles, grouping by day and Markdown export |
+| `lib/markdown.js` | The small, safe Markdown parser used for replies |
+| `components/ChatApp.jsx` | The interface |
 
-```env
-NEXT_PUBLIC_CHAT_ENDPOINT=https://your-api.example.com/chat
-```
+The tests cover the route against a fake API (streaming, plain JSON, error codes, network failures), the parsers, storage that has been corrupted or is full, and the full interface: sending, streaming, stopping, retrying, reopening, deleting and exporting.
 
-The client sends JSON containing `{ "message": "..." }` and accepts `message`, `response`, or a generic no-response fallback.
+## License
+
+MIT
