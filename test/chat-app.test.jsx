@@ -122,8 +122,9 @@ describe("ChatApp", () => {
       return new Response(new ReadableStream({
         start(c) {
           c.enqueue(new TextEncoder().encode("Partial answer"));
-          init.signal.addEventListener("abort", () => c.error(new DOMException("Aborted", "AbortError")));
-          gate.then(() => c.close());
+          let ended = false;
+          init.signal.addEventListener("abort", () => { ended = true; c.error(new DOMException("Aborted", "AbortError")); });
+          gate.then(() => { if (!ended) c.close(); });
         },
       }));
     });
