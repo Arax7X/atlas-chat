@@ -1,0 +1,232 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Markdown from "./Markdown.jsx";
+import {
+  addMessage,
+  createConversation,
+  groupByDay,
+  loadConversations,
+  removeConversation,
+  saveConversations,
+  setLastContent,
+  toMarkdown,
+  upsert,
+} from "../lib/conversations.js";
+
+const browserStorage = () => (typeof window !== "undefined" ? window.localStorage : null);
+
+export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a) => fetch(...a), now = () => Date.now() }) {
+  const [conversations, setConversations] = useState([]);
+  const [current, setCurrent] = useState(() => createConversation(now()));
+  const [input, setInput] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const [error, setError] = useState("");
+  const [mode, setMode] = useState(null);
+  const abortRef = useRef(null);
+  const endRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    setConversations(loadConversations(storage));
+    fetchImpl("/api/chat")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => setMode(info))
+      .catch(() => setMode(null));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: "end" });
+  }, [current.messages]);
+
+  const persist = (conversation) => {
+    setConversations((list) => {
+      const next = upsert(list, conversation);
+      saveConversations(storage, next);
+      return next;
+    });
+  };
+
+  const groups = useMemo(() => groupByDay(conversations.filter((c) => c.messages.length), now()), [conversations]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function startNew() {
+    abortRef.current?.abort();
+    setCurrent(createConversation(now()));
+    setError("");
+    setInput("");
+    inputRef.current?.focus();
+  }
+
+  function open(id) {
+    const found = conversations.find((c) => c.id === id);
+    if (!found) return;
+    abortRef.current?.abort();
+    setCurrent(found);
+    setError("");
+  }
+
+  function remove(id) {
+    const next = removeConversation(conversations, id);
+    setConversations(next);
+    saveConversations(storage, next);
+    if (current.id === id) setCurrent(createConversation(now()));
+  }
+
+  function exportCurrent() {
+    const url = URL.createObjectURL(new Blob([toMarkdown(current)], { type: "text/markdown" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${current.title.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "conversation"}.md`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  async function send(text, base = current) {
+    const content = text.trim();
+    if (!content || streaming) return;
+    setError("");
+    setInput("");
+
+    let conversation = addMessage(base, { role: "user", content }, now());
+    const history = conversation.messages;
+    conversation = addMessage(conversation, { role: "assistant", content: "" }, now());
+    setCurrent(conversation);
+    setStreaming(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let reply = "";
+    try {
+      const response = await fetchImpl("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `The server answered with status ${response.status}.`);
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        reply += decoder.decode(value, { stream: true });
+        conversation = setLastContent(conversation, reply);
+        setCurrent(conversation);
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") setError(err.message || "Something went wrong.");
+    } finally {
+      if (!reply.trim()) {
+        conversation = { ...conversation, messages: conversation.messages.slice(0, -1) };
+        setCurrent(conversation);
+      }
+      persist(conversation);
+      setStreaming(false);
+      abortRef.current = null;
+    }
+  }
+
+  function retry() {
+    const lastUser = [...current.messages].reverse().find((m) => m.role === "user");
+    if (!lastUser) return;
+    const idx = current.messages.lastIndexOf(lastUser);
+    send(lastUser.content, { ...current, messages: current.messages.slice(0, idx) });
+  }
+
+  const status = mode?.mode === "live" ? `Connected · ${mode.model}` : mode?.mode === "demo" ? "Demo mode" : "Checking…";
+  const empty = current.messages.length === 0;
+
+  return (
+    <main className="app">
+      <aside>
+        <div className="brand"><span aria-hidden="true">A</span><strong>Atlas Chat</strong></div>
+        <button className="new-chat" onClick={startNew}>+ New conversation</button>
+        <nav className="history" aria-label="Conversations">
+          {groups.length === 0 && <p className="history-empty">Your conversations will appear here.</p>}
+          {groups.map((g) => (
+            <section key={g.label}>
+              <p>{g.label}</p>
+              {g.items.map((c) => (
+                <div key={c.id} className={`history-item${c.id === current.id ? " history-active" : ""}`}>
+                  <button className="history-open" onClick={() => open(c.id)} aria-current={c.id === current.id ? "true" : undefined}>{c.title}</button>
+                  <button className="history-delete" aria-label={`Delete ${c.title}`} onClick={() => remove(c.id)}>×</button>
+                </div>
+              ))}
+            </section>
+          ))}
+        </nav>
+        <div className="profile">
+          <span className={`status-dot${mode?.mode === "live" ? "" : " idle"}`} />
+          <div><strong>Atlas Assistant</strong><small data-testid="mode">{status}</small></div>
+        </div>
+      </aside>
+
+      <section className="conversation">
+        <header>
+          <strong className="conversation-title">{current.title}</strong>
+          <div className="header-actions">
+            <button onClick={exportCurrent} disabled={empty}>Export</button>
+          </div>
+        </header>
+
+        <div className="messages" role="log" aria-label="Messages" aria-live="polite">
+          {empty && (
+            <div className="welcome">
+              <h1>How can I help you today?</h1>
+              <div className="suggestions">
+                {["Explain how DNS works in simple terms", "Write a Python function that removes duplicates from a list", "Give me a checklist for a software release"].map((s) => (
+                  <button key={s} onClick={() => send(s)}>{s}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {current.messages.map((m, i) => (
+            <article key={i} className={m.role}>
+              <div className="message-avatar" aria-hidden="true">{m.role === "assistant" ? "A" : "You"}</div>
+              <div className="bubble">
+                {m.role === "assistant" ? (
+                  m.content ? <Markdown text={m.content} /> : <span className="typing" aria-label="Assistant is typing"><i /><i /><i /></span>
+                ) : (
+                  <p className="plain">{m.content}</p>
+                )}
+              </div>
+            </article>
+          ))}
+          {error && (
+            <div className="error" role="alert">
+              <span>{error}</span>
+              <button onClick={retry}>Try again</button>
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+
+        <form className="composer" onSubmit={(e) => { e.preventDefault(); send(input); }}>
+          <label htmlFor="message" className="sr-only">Message</label>
+          <textarea
+            id="message"
+            ref={inputRef}
+            value={input}
+            rows={1}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Message Atlas…"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
+          />
+          {streaming ? (
+            <button type="button" className="stop" aria-label="Stop generating" onClick={() => abortRef.current?.abort()}>■</button>
+          ) : (
+            <button type="submit" aria-label="Send message" disabled={!input.trim()}>↑</button>
+          )}
+        </form>
+      </section>
+    </main>
+  );
+}
