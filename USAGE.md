@@ -36,7 +36,7 @@ CHAT_MODEL=llama3.2
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 46 tests
+npm test
 npm run build && npm start
 ```
 
