@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { parseBlocks, parseInline } from "../lib/markdown.js";
+
+describe("parseInline", () => {
+  it("finds code, bold, italic and links", () => {
+    expect(parseInline("Use `npm test`, **always**, *maybe* [docs](https://example.com/a)")).toEqual([
+      { type: "text", text: "Use " },
+      { type: "code", text: "npm test" },
+      { type: "text", text: ", " },
+      { type: "bold", text: "always" },
+      { type: "text", text: ", " },
+      { type: "italic", text: "maybe" },
+      { type: "text", text: " " },
+      { type: "link", text: "docs", href: "https://example.com/a" },
+    ]);
+  });
+
+  it("leaves unsafe link schemes as plain text", () => {
+    expect(parseInline("[click](javascript:alert(1))")).toEqual([{ type: "text", text: "[click](javascript:alert(1))" }]);
+  });
+
+  it("keeps HTML as text", () => {
+    expect(parseInline("<img src=x onerror=alert(1)>")).toEqual([{ type: "text", text: "<img src=x onerror=alert(1)>" }]);
+  });
+});
+
+describe("parseBlocks", () => {
+  it("parses paragraphs, lists and fenced code", () => {
+    const blocks = parseBlocks("Intro line\ncontinues\n\n- one\n- two\n\n1. first\n2. second\n\n```js\nconst a = 1;\n\nconsole.log(a);\n```\nAfter");
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "list", "list", "code", "paragraph"]);
+    expect(blocks[0].inline).toEqual([{ type: "text", text: "Intro line continues" }]);
+    expect(blocks[1]).toMatchObject({ ordered: false, items: [[{ type: "text", text: "one" }], [{ type: "text", text: "two" }]] });
+    expect(blocks[2].ordered).toBe(true);
+    expect(blocks[3]).toEqual({ type: "code", lang: "js", text: "const a = 1;\n\nconsole.log(a);" });
+  });
+
+  it("treats an unclosed fence as code to the end (common while streaming)", () => {
+    expect(parseBlocks("```py\nprint(1)")).toEqual([{ type: "code", lang: "py", text: "print(1)" }]);
+  });
+});

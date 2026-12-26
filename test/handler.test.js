@@ -1,0 +1,127 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { buildPayload, createSseParser, validateMessages } from "../lib/chat-request.js";
+import { createChatHandler } from "../lib/handler.js";
+
+const post = (body) => new Request("http://localhost/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
+const ask = { messages: [{ role: "user", content: "Hello there" }] };
+
+function sse(events) {
+  const enc = new TextEncoder();
+  const chunks = events.map((e) => (e === "[DONE]" ? "data: [DONE]\n\n" : `data: ${JSON.stringify({ choices: [{ delta: { content: e } }] })}\n\n`));
+  // split in awkward places to test buffering
+  const joined = chunks.join("");
+  const parts = [joined.slice(0, 17), joined.slice(17, 50), joined.slice(50)];
+  return new Response(new ReadableStream({ start(c) { parts.forEach((p) => c.enqueue(enc.encode(p))); c.close(); } }), { headers: { "content-type": "text/event-stream" } });
+}
+
+describe("validateMessages", () => {
+  it("accepts a conversation ending with the user", () => {
+    expect(validateMessages(ask)).toEqual(ask.messages);
+  });
+  it.each([
+    [{}, /at least one/],
+    [{ messages: [{ role: "system", content: "x" }] }, /role/],
+    [{ messages: [{ role: "user", content: 5 }] }, /text content/],
+    [{ messages: [{ role: "user", content: "hi" }, { role: "assistant", content: "yo" }] }, /last message/],
+    [{ messages: [{ role: "user", content: "   " }] }, /empty/],
+  ])("rejects bad input %#", (body, msg) => {
+    expect(() => validateMessages(body)).toThrow(msg);
+  });
+  it("keeps only the most recent 30 messages and caps their length", () => {
+    const many = Array.from({ length: 41 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: i === 40 ? "x".repeat(9000) : `m${i}` }));
+    const out = validateMessages({ messages: many });
+    expect(out).toHaveLength(30);
+    expect(out[0].content).toBe("m11");
+    expect(out.at(-1).content).toHaveLength(8000);
+  });
+});
+
+describe("buildPayload", () => {
+  it("adds the model, streaming and an optional system prompt", () => {
+    expect(buildPayload(ask.messages, { model: "m", system: "Be brief." })).toEqual({ model: "m", stream: true, messages: [{ role: "system", content: "Be brief." }, ...ask.messages] });
+    expect(buildPayload(ask.messages).model).toBe("gpt-4o-mini");
+  });
+});
+
+describe("createSseParser", () => {
+  it("joins text across split chunks and stops at [DONE]", () => {
+    const out = [];
+    const p = createSseParser((t) => out.push(t));
+    p.feed('data: {"choices":[{"delta":{"content":"Hel"}}]}\n\nda');
+    p.feed('ta: {"choices":[{"delta":{"content":"lo"}}]}\n\n: keep-alive\n\ndata: [DONE]\n\n');
+    expect(out.join("")).toBe("Hello");
+    expect(p.done).toBe(true);
+  });
+});
+
+describe("chat handler", () => {
+  it("reports demo mode when no API is set", async () => {
+    const h = createChatHandler({ getEnv: () => ({}) });
+    expect(await (await h.GET()).json()).toEqual({ mode: "demo", model: null });
+  });
+
+  it("streams a demo reply that quotes the message", async () => {
+    const h = createChatHandler({ getEnv: () => ({}), demoDelayMs: 0 });
+    const res = await h.POST(post(ask));
+    expect(res.headers.get("x-chat-mode")).toBe("demo");
+    const text = await res.text();
+    expect(text).toContain("You said: **Hello there**");
+    expect(text).toContain("CHAT_API_URL");
+  });
+
+  it("rejects invalid JSON and invalid messages with 400", async () => {
+    const h = createChatHandler({ getEnv: () => ({}) });
+    const bad = await h.POST(post("{nope"));
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toMatch(/valid JSON/);
+    expect((await h.POST(post({ messages: [] }))).status).toBe(400);
+  });
+
+  it("calls the configured API with the key on the server and streams its text", async () => {
+    let sent;
+    const fetchImpl = async (url, init) => { sent = { url, init }; return sse(["Hi", " there", "!", "[DONE]"]); };
+    const env = { CHAT_API_URL: "https://api.example.com/v1/chat/completions", CHAT_API_KEY: "sk-secret", CHAT_MODEL: "test-model", CHAT_SYSTEM_PROMPT: "Be kind." };
+    const h = createChatHandler({ getEnv: () => env, fetchImpl });
+    const res = await h.POST(post(ask));
+    expect(await res.text()).toBe("Hi there!");
+    expect(res.headers.get("x-chat-mode")).toBe("live");
+    expect(sent.url).toBe(env.CHAT_API_URL);
+    expect(sent.init.headers.Authorization).toBe("Bearer sk-secret");
+    expect(JSON.parse(sent.init.body)).toEqual({ model: "test-model", stream: true, messages: [{ role: "system", content: "Be kind." }, ...ask.messages] });
+    expect(await (await h.GET()).json()).toEqual({ mode: "live", model: "test-model" });
+  });
+
+  it("never sends an Authorization header without a key (local servers)", async () => {
+    let headers;
+    const h = createChatHandler({ getEnv: () => ({ CHAT_API_URL: "http://localhost:11434/v1/chat/completions" }), fetchImpl: async (_, init) => { headers = init.headers; return sse(["ok", "[DONE]"]); } });
+    await (await h.POST(post(ask))).text();
+    expect(headers.Authorization).toBeUndefined();
+  });
+
+  it("accepts a non-streaming JSON reply", async () => {
+    const h = createChatHandler({ getEnv: () => ({ CHAT_API_URL: "https://x" }), fetchImpl: async () => Response.json({ choices: [{ message: { content: "Whole answer" } }] }) });
+    expect(await (await h.POST(post(ask))).text()).toBe("Whole answer");
+  });
+
+  it.each([
+    [401, /CHAT_API_KEY/],
+    [404, /CHAT_API_URL/],
+    [429, /rate limiting/],
+    [500, /status 500\.$/],
+  ])("explains an upstream %i", async (status, msg) => {
+    const h = createChatHandler({ getEnv: () => ({ CHAT_API_URL: "https://x", CHAT_API_KEY: "k" }), fetchImpl: async () => new Response("no", { status }) });
+    const res = await h.POST(post(ask));
+    expect(res.status).toBe(502);
+    const { error } = await res.json();
+    expect(error).toMatch(msg);
+    expect(error).not.toContain("k\"");
+  });
+
+  it("handles a network failure without leaking details", async () => {
+    const h = createChatHandler({ getEnv: () => ({ CHAT_API_URL: "https://x" }), fetchImpl: async () => { throw new Error("ECONNREFUSED 10.0.0.5"); } });
+    const res = await h.POST(post(ask));
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe("Couldn't reach the chat API.");
+  });
+});
