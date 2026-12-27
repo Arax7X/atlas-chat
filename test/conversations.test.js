@@ -101,3 +101,8 @@ describe("toMarkdown", () => {
     expect(toMarkdown(c)).toBe("# What is 2+2?\n\n**You:**\n\nWhat is 2+2?\n\n**Assistant:**\n\n4\n");
   });
 });
+
+it("cuts a long title between characters, not inside one", () => {
+  const title = titleFrom("a".repeat(46) + "😀😀😀");
+  expect(title).toBe("a".repeat(46) + "😀…");
+});
