@@ -50,3 +50,8 @@ it("keeps balanced brackets inside a link address", () => {
     { type: "link", text: "a", href: "https://en.wikipedia.org/wiki/X_(y)" },
   ]);
 });
+
+it("remembers where a numbered list starts", () => {
+  const blocks = parseBlocks("1. a\n\n2. b");
+  expect(blocks.map((b) => b.start ?? 1)).toEqual([1, 2]);
+});
