@@ -55,3 +55,7 @@ The tests cover the route against a fake API (streaming, plain JSON, error codes
 ## License
 
 MIT
+
+## Search
+
+The box above the conversation list searches titles and message text.
