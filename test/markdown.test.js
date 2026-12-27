@@ -38,3 +38,9 @@ describe("parseBlocks", () => {
     expect(parseBlocks("```py\nprint(1)")).toEqual([{ type: "code", lang: "py", text: "print(1)" }]);
   });
 });
+
+it("opens fences with any language name, indented or not", () => {
+  expect(parseBlocks("```c#\nvar x;\n```")).toEqual([{ type: "code", lang: "c#", text: "var x;" }]);
+  expect(parseBlocks('```py title="a"\nx\n```')[0].lang).toBe("py");
+  expect(parseBlocks("  ```\nx\n  ```")).toEqual([{ type: "code", lang: "", text: "x" }]);
+});
