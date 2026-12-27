@@ -121,7 +121,8 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     } finally {
       if (!reply.trim()) {
         conversation = { ...conversation, messages: conversation.messages.slice(0, -1) };
-        setCurrent(conversation);
+        // The person may have moved to another chat while waiting.
+        setCurrent((shown) => (shown.id === conversation.id ? conversation : shown));
       }
       persist(conversation);
       setStreaming(false);

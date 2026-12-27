@@ -187,3 +187,26 @@ describe("ChatApp", () => {
     expect(within(log()).getByText("<b>not bold</b>").tagName).toBe("P");
   });
 });
+
+const slow = () => {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const server = fakeServer();
+  const inner = server.fetchImpl;
+  server.fetchImpl = vi.fn(async (url, init = {}) => {
+    if (!init.method) return inner(url, init);
+    init.signal.addEventListener("abort", release);
+    await gate;
+    throw Object.assign(new Error("aborted"), { name: "AbortError" });
+  });
+  return server;
+};
+describe("leaving a waiting chat", () => {
+  it("keeps the new conversation on screen", async () => {
+    const { user } = setup({ server: slow() });
+    await user.type(box(), "first question{Enter}");
+    await user.click(screen.getByRole("button", { name: "+ New conversation" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "first question" })).toBeTruthy());
+    expect(screen.getByRole("heading", { name: "How can I help you today?" })).toBeTruthy();
+  });
+});
