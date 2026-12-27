@@ -24,6 +24,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
   const [error, setError] = useState("");
   const [mode, setMode] = useState(null);
   const abortRef = useRef(null);
+  const deleted = useRef(new Set());
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -40,6 +41,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
   }, [current.messages]);
 
   const persist = (conversation) => {
+    if (deleted.current.has(conversation.id)) return;
     setConversations((list) => {
       const next = upsert(list, conversation);
       saveConversations(storage, next);
@@ -66,6 +68,8 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
   }
 
   function remove(id) {
+    deleted.current.add(id);
+    if (current.id === id) abortRef.current?.abort();
     const next = removeConversation(conversations, id);
     setConversations(next);
     saveConversations(storage, next);
