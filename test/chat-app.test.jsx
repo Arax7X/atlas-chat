@@ -220,3 +220,14 @@ describe("search", () => {
     expect(screen.getByText("Nothing matches.")).toBeTruthy();
   });
 });
+
+describe("deleting a waiting chat", () => {
+  it("does not come back", async () => {
+    const { user, storage } = setup({ server: slow() });
+    await user.type(box(), "doomed{Enter}");
+    await user.click(screen.getByRole("button", { name: "+ New conversation" }));
+    await user.click(await screen.findByRole("button", { name: "Delete doomed" }));
+    expect(screen.queryByRole("button", { name: "doomed" })).toBeNull();
+    expect(storage.data[STORAGE_KEY]).toBe("[]");
+  });
+});
