@@ -106,3 +106,15 @@ it("cuts a long title between characters, not inside one", () => {
   const title = titleFrom("a".repeat(46) + "😀😀😀");
   expect(title).toBe("a".repeat(46) + "😀…");
 });
+
+it("keeps late last night under Yesterday after a 25 hour day", () => {
+  const before = process.env.TZ;
+  process.env.TZ = "Europe/Amsterdam";
+  try {
+    const now = new Date(2026, 9, 26, 12).getTime();
+    const early = new Date(2026, 9, 25, 0, 30).getTime();
+    expect(groupByDay([{ updatedAt: early }], now)[0].label).toBe("Yesterday");
+  } finally {
+    process.env.TZ = before;
+  }
+});
