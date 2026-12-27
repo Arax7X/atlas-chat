@@ -40,7 +40,7 @@ export default function Markdown({ text }) {
     if (b.type === "code") return <CodeBlock key={i} lang={b.lang} text={b.text} />;
     if (b.type === "list") {
       const List = b.ordered ? "ol" : "ul";
-      return <List key={i}>{b.items.map((item, j) => <li key={j}><Inline tokens={item} /></li>)}</List>;
+      return <List key={i} start={b.start}>{b.items.map((item, j) => <li key={j}><Inline tokens={item} /></li>)}</List>;
     }
     return <p key={i}><Inline tokens={b.inline} /></p>;
   });
