@@ -44,3 +44,9 @@ it("opens fences with any language name, indented or not", () => {
   expect(parseBlocks('```py title="a"\nx\n```')[0].lang).toBe("py");
   expect(parseBlocks("  ```\nx\n  ```")).toEqual([{ type: "code", lang: "", text: "x" }]);
 });
+
+it("keeps balanced brackets inside a link address", () => {
+  expect(parseInline("[a](https://en.wikipedia.org/wiki/X_(y))")).toEqual([
+    { type: "link", text: "a", href: "https://en.wikipedia.org/wiki/X_(y)" },
+  ]);
+});
