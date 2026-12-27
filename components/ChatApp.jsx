@@ -8,6 +8,7 @@ import {
   groupByDay,
   loadConversations,
   removeConversation,
+  searchConversations,
   saveConversations,
   setLastContent,
   toMarkdown,
@@ -20,6 +21,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
   const [conversations, setConversations] = useState([]);
   const [current, setCurrent] = useState(() => createConversation(now()));
   const [input, setInput] = useState("");
+  const [query, setQuery] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState(null);
@@ -49,7 +51,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     });
   };
 
-  const groups = useMemo(() => groupByDay(conversations.filter((c) => c.messages.length), now()), [conversations]); // eslint-disable-line react-hooks/exhaustive-deps
+  const groups = useMemo(() => groupByDay(searchConversations(conversations.filter((c) => c.messages.length), query), now()), [conversations, query]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function startNew() {
     abortRef.current?.abort();
@@ -149,8 +151,9 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
       <aside>
         <div className="brand"><span aria-hidden="true">A</span><strong>Atlas Chat</strong></div>
         <button className="new-chat" onClick={startNew}>+ New conversation</button>
+        <input className="history-search" type="search" aria-label="Search conversations" placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)} />
         <nav className="history" aria-label="Conversations">
-          {groups.length === 0 && <p className="history-empty">Your conversations will appear here.</p>}
+          {groups.length === 0 && <p className="history-empty">{query ? "Nothing matches." : "Your conversations will appear here."}</p>}
           {groups.map((g) => (
             <section key={g.label}>
               <p>{g.label}</p>

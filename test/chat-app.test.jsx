@@ -210,3 +210,13 @@ describe("leaving a waiting chat", () => {
     expect(screen.getByRole("heading", { name: "How can I help you today?" })).toBeTruthy();
   });
 });
+
+describe("search", () => {
+  it("narrows the list", async () => {
+    const { user } = setup();
+    await user.type(box(), "about cats{Enter}");
+    await screen.findByRole("button", { name: "about cats" });
+    await user.type(screen.getByLabelText("Search conversations"), "zebra");
+    expect(screen.getByText("Nothing matches.")).toBeTruthy();
+  });
+});
