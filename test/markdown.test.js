@@ -15,6 +15,13 @@ describe("parseInline", () => {
     ]);
   });
 
+  it("keeps asterisks in sums and file patterns", () => {
+    for (const text of ["2 * 3 * 4 = 24", "a*b*c", "copy *.js and *.ts"]) {
+      expect(parseInline(text)).toEqual([{ type: "text", text }]);
+    }
+    expect(parseInline("a *very good* idea, *x*.")).toContainEqual({ type: "italic", text: "very good" });
+  });
+
   it("leaves unsafe link schemes as plain text", () => {
     expect(parseInline("[click](javascript:alert(1))")).toEqual([{ type: "text", text: "[click](javascript:alert(1))" }]);
   });
