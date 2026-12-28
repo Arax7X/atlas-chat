@@ -71,3 +71,10 @@ describe("headings", () => {
     ]);
   });
 });
+
+describe("code inside a list", () => {
+  it("drops the fence's own indent but keeps the code's", () => {
+    const blocks = parseBlocks("1. Run:\n\n   ```py\n   if x:\n       go()\n   ```");
+    expect(blocks[1]).toEqual({ type: "code", lang: "py", text: "if x:\n    go()" });
+  });
+});
