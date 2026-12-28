@@ -125,3 +125,16 @@ describe("chat handler", () => {
     expect((await res.json()).error).toBe("Couldn't reach the chat API.");
   });
 });
+
+it("says so when the API reports an error in the middle of a reply", async () => {
+  const sse = 'data: {"choices":[{"delta":{"content":"Half"}}]}\n\ndata: {"error":{"message":"quota for key sk-secret"}}\n\n';
+  const { POST } = createChatHandler({
+    getEnv: () => ({ CHAT_API_URL: "https://api.test/v1" }),
+    fetchImpl: async () => new Response(sse, { headers: { "content-type": "text/event-stream" } }),
+  });
+  const request = new Request("http://app.test/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hi" }] }) });
+  const text = await (await POST(request)).text();
+  expect(text).toContain("Half");
+  expect(text).toContain("incomplete");
+  expect(text).not.toContain("sk-secret");
+});
