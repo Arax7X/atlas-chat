@@ -5,6 +5,7 @@ import Markdown from "./Markdown.jsx";
 import {
   addMessage,
   createConversation,
+  fileName,
   groupByDay,
   loadConversations,
   removeConversation,
@@ -82,7 +83,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     const url = URL.createObjectURL(new Blob([toMarkdown(current)], { type: "text/markdown" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${current.title.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "conversation"}.md`;
+    a.download = fileName(current.title);
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }

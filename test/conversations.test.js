@@ -4,6 +4,7 @@ import {
   STORAGE_KEY,
   addMessage,
   createConversation,
+  fileName,
   groupByDay,
   loadConversations,
   removeConversation,
@@ -117,4 +118,12 @@ it("keeps late last night under Yesterday after a 25 hour day", () => {
   } finally {
     process.env.TZ = before;
   }
+});
+
+describe("fileName", () => {
+  it("keeps non-English letters in the export name", () => {
+    expect(fileName("Café — plan")).toBe("café-plan.md");
+    expect(fileName("Привіт, світ!")).toBe("привіт-світ.md");
+    expect(fileName("???")).toBe("conversation.md");
+  });
 });
