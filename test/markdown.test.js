@@ -62,3 +62,12 @@ it("remembers where a numbered list starts", () => {
   const blocks = parseBlocks("1. a\n\n2. b");
   expect(blocks.map((b) => b.start ?? 1)).toEqual([1, 2]);
 });
+
+describe("headings", () => {
+  it("reads # lines as headings and leaves hashtags alone", () => {
+    expect(parseBlocks("## Steps ##\nDo this\n#hashtag")).toEqual([
+      { type: "heading", level: 2, inline: [{ type: "text", text: "Steps" }] },
+      { type: "paragraph", inline: [{ type: "text", text: "Do this #hashtag" }] },
+    ]);
+  });
+});

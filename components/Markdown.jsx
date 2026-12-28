@@ -42,6 +42,11 @@ export default function Markdown({ text }) {
       const List = b.ordered ? "ol" : "ul";
       return <List key={i} start={b.start}>{b.items.map((item, j) => <li key={j}><Inline tokens={item} /></li>)}</List>;
     }
+    if (b.type === "heading") {
+      // The page already uses h1, so reply headings start at h3.
+      const Heading = `h${Math.min(b.level + 2, 6)}`;
+      return <Heading key={i}><Inline tokens={b.inline} /></Heading>;
+    }
     return <p key={i}><Inline tokens={b.inline} /></p>;
   });
 }
