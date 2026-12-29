@@ -43,6 +43,17 @@ export default function Markdown({ text }) {
       const List = b.ordered ? "ol" : "ul";
       return <List key={i} start={b.start}>{b.items.map((item, j) => <li key={j}><Inline tokens={item} /></li>)}</List>;
     }
+    if (b.type === "table") {
+      const row = (Cell, cellsOfRow) => cellsOfRow.map((cell, j) => <Cell key={j} style={b.align[j] ? { textAlign: b.align[j] } : undefined}><Inline tokens={cell} /></Cell>);
+      return (
+        <div key={i} className="table-scroll">
+          <table>
+            <thead><tr>{row("th", b.header)}</tr></thead>
+            <tbody>{b.rows.map((r, k) => <tr key={k}>{row("td", r)}</tr>)}</tbody>
+          </table>
+        </div>
+      );
+    }
     if (b.type === "heading") {
       // The page already uses h1, so reply headings start at h3.
       const Heading = `h${Math.min(b.level + 2, 6)}`;

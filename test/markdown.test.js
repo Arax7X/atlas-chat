@@ -88,3 +88,27 @@ describe("code inside a list", () => {
     expect(blocks[1]).toEqual({ type: "code", lang: "py", text: "if x:\n    go()" });
   });
 });
+
+describe("tables", () => {
+  const plain = (cell) => cell.map((t) => t.text).join("");
+
+  it("reads a header, alignments and rows", () => {
+    const [intro, table, after] = parseBlocks("Compare:\n| Name | Size |\n|:-----|-----:|\n| `a\\|b` | 2 |\n| short |\n\nDone.");
+    expect(intro.type).toBe("paragraph");
+    expect(table.align).toEqual([null, "right"]);
+    expect(table.header.map(plain)).toEqual(["Name", "Size"]);
+    expect(table.rows.map((r) => r.map(plain))).toEqual([["a|b", "2"], ["short", ""]]);
+    expect(table.rows[0][0]).toEqual([{ type: "code", text: "a|b" }]);
+    expect(after.type).toBe("paragraph");
+  });
+
+  it("works without outer pipes", () => {
+    expect(parseBlocks("a | b\n--- | :-:\n1 | 2")[0]).toMatchObject({ type: "table", align: [null, "center"] });
+  });
+
+  it("leaves other lines with pipes or dashes alone", () => {
+    for (const text of ["ls | grep x\nthen read it", "a | b\n---", "| a | b |\n|---|"]) {
+      expect(parseBlocks(text).map((b) => b.type)).toEqual(["paragraph"]);
+    }
+  });
+});

@@ -57,6 +57,10 @@ aside { min-height: 0; display: flex; flex-direction: column; border-right: 1px 
 .bubble ul, .bubble ol { margin: 8px 0; padding-left: 22px; }
 .bubble li { margin: 3px 0; }
 .bubble a { color: #7fd0ff; }
+.table-scroll { margin: 10px 0; overflow-x: auto; }
+.bubble table { border-collapse: collapse; }
+.bubble th, .bubble td { border: 1px solid #22364d; padding: 5px 10px; text-align: left; vertical-align: top; }
+.bubble th { background: #0f1c2b; }
 .bubble code { border-radius: 4px; background: #182a3e; padding: 1px 5px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; }
 .code-block { margin: 10px 0; border: 1px solid #22364d; border-radius: 8px; overflow: hidden; background: #070f19; }
 .code-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #0f1c2b; color: #7f91a6; font-size: 11px; }
