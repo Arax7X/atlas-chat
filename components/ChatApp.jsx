@@ -16,6 +16,7 @@ import {
   toMarkdown,
   upsert,
 } from "../lib/conversations.js";
+import { MAX_CHARS } from "../lib/chat-request.js";
 
 const browserStorage = () => (typeof window !== "undefined" ? window.localStorage : null);
 
@@ -120,7 +121,8 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
 
   async function send(text, base = current) {
     const content = text.trim();
-    if (!content || streaming) return;
+    // The server would cut a longer message without a word, so do not send it.
+    if (!content || content.length > MAX_CHARS || streaming) return;
     setError("");
     setInput("");
     // Writing in a chat that another tab deleted keeps it after all.
@@ -178,6 +180,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
 
   const status = mode?.mode === "live" ? `Connected · ${mode.model}` : mode?.mode === "demo" ? "Demo mode" : "Checking…";
   const empty = current.messages.length === 0;
+  const over = input.trim().length - MAX_CHARS;
 
   return (
     <main className="app">
@@ -245,6 +248,11 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
           <div ref={endRef} />
         </div>
 
+        {over > 0 && (
+          <p className="too-long" role="alert">
+            This message is {over.toLocaleString("en-US")} {over === 1 ? "character" : "characters"} over the limit of {MAX_CHARS.toLocaleString("en-US")}. Shorten it to send it.
+          </p>
+        )}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(input); }}>
           <label htmlFor="message" className="sr-only">Message</label>
           <textarea
@@ -264,7 +272,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
           {streaming ? (
             <button type="button" className="stop" aria-label="Stop generating" onClick={() => abortRef.current?.abort()}>■</button>
           ) : (
-            <button type="submit" aria-label="Send message" disabled={!input.trim()}>↑</button>
+            <button type="submit" aria-label="Send message" disabled={!input.trim() || over > 0}>↑</button>
           )}
         </form>
       </section>

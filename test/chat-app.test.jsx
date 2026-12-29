@@ -274,4 +274,18 @@ describe("deleting a waiting chat", () => {
     act(() => { window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY })); });
     expect(within(log()).getByText("Written elsewhere")).toBeTruthy();
   });
+
+  it("does not send a message that the server would cut short", async () => {
+    const { user, calls } = setup();
+    await user.click(box());
+    await user.paste("x".repeat(8002));
+    expect(screen.getByRole("alert").textContent).toContain("2 characters over the limit of 8,000");
+    await user.keyboard("{Enter}");
+    expect(calls).toHaveLength(0);
+    expect(box().value).toHaveLength(8002);
+    expect(screen.getByRole("button", { name: "Send message" }).disabled).toBe(true);
+    await user.type(box(), "{Backspace}{Backspace}{Enter}");
+    await screen.findByText("there");
+    expect(calls[0].messages[0].content).toHaveLength(8000);
+  });
 });
