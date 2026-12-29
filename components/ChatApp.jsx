@@ -63,6 +63,8 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
   }
 
   function open(id) {
+    // Clicking the chat on screen must not stop its reply or bring back its older copy.
+    if (id === current.id) return;
     const found = conversations.find((c) => c.id === id);
     if (!found) return;
     abortRef.current?.abort();

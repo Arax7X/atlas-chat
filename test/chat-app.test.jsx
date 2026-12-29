@@ -230,4 +230,24 @@ describe("deleting a waiting chat", () => {
     expect(screen.queryByRole("button", { name: "doomed" })).toBeNull();
     expect(storage.data[STORAGE_KEY]).toBe("[]");
   });
+
+  it("keeps a reply going when the open chat is clicked in the list", async () => {
+    let release;
+    const gate = new Promise((r) => (release = r));
+    let turn = 0;
+    const server = fakeServer();
+    server.fetchImpl.mockImplementation(async (url, init = {}) => {
+      if (!init.method) return Response.json({ mode: "demo", model: null });
+      turn += 1;
+      return streamResponse([`Answer ${turn}`], turn === 2 ? { gate } : {});
+    });
+    const { user } = setup({ server });
+    await user.type(box(), "First question{Enter}");
+    await screen.findByText("Answer 1");
+    await user.type(box(), "Second question{Enter}");
+    await user.click(screen.getByRole("button", { name: "First question" }));
+    expect(within(log()).getByText("Second question")).toBeTruthy();
+    release();
+    expect(await screen.findByText("Answer 2")).toBeTruthy();
+  });
 });
