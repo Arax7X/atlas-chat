@@ -26,6 +26,16 @@ describe("parseInline", () => {
     expect(parseInline("[click](javascript:alert(1))")).toEqual([{ type: "text", text: "[click](javascript:alert(1))" }]);
   });
 
+  it("formats what is inside bold, italic and link text", () => {
+    expect(parseInline("**Run `npm test` first**")).toEqual([
+      { type: "bold", text: "Run `npm test` first", children: [{ type: "text", text: "Run " }, { type: "code", text: "npm test" }, { type: "text", text: " first" }] },
+    ]);
+    const [bold] = parseInline("**[docs](https://example.com)**");
+    expect(bold.children).toEqual([{ type: "link", text: "docs", href: "https://example.com" }]);
+    const [link] = parseInline("[`fetch`](https://example.com)");
+    expect(link.children).toEqual([{ type: "code", text: "fetch" }]);
+  });
+
   it("keeps HTML as text", () => {
     expect(parseInline("<img src=x onerror=alert(1)>")).toEqual([{ type: "text", text: "<img src=x onerror=alert(1)>" }]);
   });

@@ -5,10 +5,11 @@ import { parseBlocks } from "../lib/markdown.js";
 
 function Inline({ tokens }) {
   return tokens.map((t, i) => {
+    const inner = t.children ? <Inline tokens={t.children} /> : t.text;
     if (t.type === "code") return <code key={i}>{t.text}</code>;
-    if (t.type === "bold") return <strong key={i}>{t.text}</strong>;
-    if (t.type === "italic") return <em key={i}>{t.text}</em>;
-    if (t.type === "link") return <a key={i} href={t.href} target="_blank" rel="noreferrer noopener">{t.text}</a>;
+    if (t.type === "bold") return <strong key={i}>{inner}</strong>;
+    if (t.type === "italic") return <em key={i}>{inner}</em>;
+    if (t.type === "link") return <a key={i} href={t.href} target="_blank" rel="noreferrer noopener">{inner}</a>;
     return <span key={i}>{t.text}</span>;
   });
 }
