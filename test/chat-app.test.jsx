@@ -250,4 +250,28 @@ describe("deleting a waiting chat", () => {
     release();
     expect(await screen.findByText("Answer 2")).toBeTruthy();
   });
+
+  it("does not overwrite chats saved or deleted by another tab", async () => {
+    const chat = (id, title) => ({ id, title, messages: [{ role: "user", content: title }], createdAt: 1, updatedAt: 1 });
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify([chat("old", "Old chat")]) });
+    const { user } = setup({ storage });
+    await screen.findByRole("button", { name: "Old chat" });
+    storage.setItem(STORAGE_KEY, JSON.stringify([chat("other", "Other tab chat")]));
+    await user.type(box(), "Mine{Enter}");
+    await screen.findByText("there");
+    await waitFor(() => expect(JSON.parse(storage.data[STORAGE_KEY]).map((c) => c.title)).toEqual(["Mine", "Other tab chat"]));
+    expect(screen.queryByRole("button", { name: "Old chat" })).toBeNull();
+  });
+
+  it("shows changes another tab makes to the list and the open chat", async () => {
+    const { user, storage } = setup();
+    await user.type(box(), "Mine{Enter}");
+    await screen.findByText("there");
+    await waitFor(() => expect(storage.data[STORAGE_KEY]).toContain("there"));
+    const [mine] = JSON.parse(storage.data[STORAGE_KEY]);
+    mine.messages.push({ role: "user", content: "Written elsewhere" });
+    storage.setItem(STORAGE_KEY, JSON.stringify([mine]));
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY })); });
+    expect(within(log()).getByText("Written elsewhere")).toBeTruthy();
+  });
 });

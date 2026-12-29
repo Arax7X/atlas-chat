@@ -12,6 +12,7 @@ import {
   searchConversations,
   saveConversations,
   setLastContent,
+  STORAGE_KEY,
   toMarkdown,
   upsert,
 } from "../lib/conversations.js";
@@ -43,14 +44,41 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     endRef.current?.scrollIntoView?.({ block: "end" });
   }, [current.messages]);
 
+  // Another tab may have saved since this one loaded, so change what is stored now,
+  // not this tab's copy. If saving has failed, this tab's copy is the newer one.
+  const unsaved = useRef(false);
+  const latest = (list) => (unsaved.current || !storage ? list : loadConversations(storage));
+  const save = (list) => {
+    unsaved.current = !saveConversations(storage, list);
+  };
+
   const persist = (conversation) => {
     if (deleted.current.has(conversation.id)) return;
     setConversations((list) => {
-      const next = upsert(list, conversation);
-      saveConversations(storage, next);
+      const next = upsert(latest(list), conversation);
+      save(next);
       return next;
     });
   };
+
+  // Show what other tabs change.
+  const shown = useRef({});
+  shown.current = { conversations, current, streaming };
+  useEffect(() => {
+    const sync = (event) => {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      const list = loadConversations(storage);
+      const { conversations: before, current: open, streaming: busy } = shown.current;
+      const ids = new Set(list.map((c) => c.id));
+      // A chat deleted in another tab must not come back when its reply ends here.
+      for (const c of before) if (!ids.has(c.id)) deleted.current.add(c.id);
+      setConversations(list);
+      const fresh = list.find((c) => c.id === open.id);
+      if (fresh && !busy) setCurrent(fresh);
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [storage]);
 
   const groups = useMemo(() => groupByDay(searchConversations(conversations.filter((c) => c.messages.length), query), now()), [conversations, query]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -75,9 +103,9 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
   function remove(id) {
     deleted.current.add(id);
     if (current.id === id) abortRef.current?.abort();
-    const next = removeConversation(conversations, id);
+    const next = removeConversation(latest(conversations), id);
     setConversations(next);
-    saveConversations(storage, next);
+    save(next);
     if (current.id === id) setCurrent(createConversation(now()));
   }
 
@@ -95,6 +123,8 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     if (!content || streaming) return;
     setError("");
     setInput("");
+    // Writing in a chat that another tab deleted keeps it after all.
+    deleted.current.delete(base.id);
 
     let conversation = addMessage(base, { role: "user", content }, now());
     const history = conversation.messages;
