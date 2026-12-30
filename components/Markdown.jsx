@@ -36,8 +36,10 @@ function CodeBlock({ lang, text }) {
   );
 }
 
-export default function Markdown({ text }) {
-  return parseBlocks(text).map((b, i) => {
+function Blocks({ blocks }) {
+  return blocks.map((b, i) => {
+    if (b.type === "rule") return <hr key={i} />;
+    if (b.type === "quote") return <blockquote key={i}><Blocks blocks={b.blocks} /></blockquote>;
     if (b.type === "code") return <CodeBlock key={i} lang={b.lang} text={b.text} />;
     if (b.type === "list") {
       const List = b.ordered ? "ol" : "ul";
@@ -61,4 +63,8 @@ export default function Markdown({ text }) {
     }
     return <p key={i}><Inline tokens={b.inline} /></p>;
   });
+}
+
+export default function Markdown({ text }) {
+  return <Blocks blocks={parseBlocks(text)} />;
 }

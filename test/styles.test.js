@@ -9,3 +9,13 @@ describe("styles", () => {
     expect(css).toContain(".bubble { overflow-wrap: anywhere; }");
   });
 });
+
+describe("small and touch screens", () => {
+  it("stacks the list above the chat on a narrow screen", () => {
+    expect(css).toMatch(/@media \(max-width: 700px\) \{\s*\.app \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  });
+
+  it("shows the delete button without hover", () => {
+    expect(css).toMatch(/@media \(hover: none\) \{\s*\.history-delete \{ opacity: 1; \}/);
+  });
+});

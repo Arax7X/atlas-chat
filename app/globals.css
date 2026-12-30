@@ -57,6 +57,8 @@ aside { min-height: 0; display: flex; flex-direction: column; border-right: 1px 
 .bubble ul, .bubble ol { margin: 8px 0; padding-left: 22px; }
 .bubble li { margin: 3px 0; }
 .bubble a { color: #7fd0ff; }
+.bubble blockquote { margin: 10px 0; border-left: 3px solid #3a5675; padding-left: 12px; color: #a9b8c8; }
+.bubble hr { border: 0; border-top: 1px solid #2a3d53; margin: 14px 0; }
 .table-scroll { margin: 10px 0; overflow-x: auto; }
 .bubble table { border-collapse: collapse; }
 .bubble th, .bubble td { border: 1px solid #22364d; padding: 5px 10px; text-align: left; vertical-align: top; }
@@ -91,3 +93,25 @@ aside { min-height: 0; display: flex; flex-direction: column; border-right: 1px 
 /* Long words and addresses wrap inside the bubble instead of running off the page. */
 .bubble { overflow-wrap: anywhere; }
 .bubble th, .bubble td { overflow-wrap: normal; }
+
+/* Phones: the conversation list goes above the chat instead of beside it. */
+@media (max-width: 700px) {
+  .app { height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  aside { border-right: 0; border-bottom: 1px solid #203149; padding: 8px 12px; }
+  .brand, .profile strong { display: none; }
+  .profile { border-top: 0; padding: 4px 6px 0; }
+  .history { flex: 0 1 auto; max-height: 18vh; margin-top: 0; }
+  .history p { margin: 6px 8px; }
+  .conversation { grid-template-rows: 48px 1fr auto auto; }
+  .conversation header { padding: 0 12px; }
+  .messages { padding: 14px 10px; }
+  .messages article { gap: 8px; }
+  .welcome { margin-top: 2vh; }
+  .suggestions { grid-template-columns: 1fr; }
+  .composer, .too-long { width: calc(100% - 20px); }
+  .composer { margin-bottom: 10px; }
+}
+/* A touch screen has no hover, so the delete button stays visible. */
+@media (hover: none) {
+  .history-delete { opacity: 1; }
+}

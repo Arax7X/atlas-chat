@@ -137,3 +137,14 @@ describe("wrapped list items", () => {
     expect(parseBlocks("1. Run\n   - quietly").map((b) => b.type)).toEqual(["list", "list"]);
   });
 });
+
+describe("quotes and dividing lines", () => {
+  it("reads a quote, with the formatting inside it", () => {
+    expect(parseBlocks("> **Note:** first\n> - a\n\nAfter")[0]).toMatchObject({ type: "quote", blocks: [{ type: "paragraph" }, { type: "list" }] });
+  });
+
+  it("reads ---, *** and * * * as dividing lines, not text or bullets", () => {
+    expect(parseBlocks("a\n\n---\n***\n* * *").map((b) => b.type)).toEqual(["paragraph", "rule", "rule", "rule"]);
+    expect(parseBlocks("a | b\n--- | ---\n1 | 2")[0].type).toBe("table");
+  });
+});
