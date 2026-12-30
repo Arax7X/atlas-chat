@@ -124,3 +124,16 @@ describe("long and tilde fences", () => {
     expect(parseBlocks("~~~python\nprint('**hi**')\n~~~")).toEqual([{ type: "code", lang: "python", text: "print('**hi**')" }]);
   });
 });
+
+describe("wrapped list items", () => {
+  it("keeps an indented line with its item and the list in one piece", () => {
+    const blocks = parseBlocks("- item one\n  that wraps\n- item two\n\nAfter");
+    expect(blocks[0].items).toEqual([[{ type: "text", text: "item one that wraps" }], [{ type: "text", text: "item two" }]]);
+    expect(blocks.map((b) => b.type)).toEqual(["list", "paragraph"]);
+  });
+
+  it("does not swallow an indented code block or sub-list", () => {
+    expect(parseBlocks("1. Run\n   ```\n   npm test\n   ```").map((b) => b.type)).toEqual(["list", "code"]);
+    expect(parseBlocks("1. Run\n   - quietly").map((b) => b.type)).toEqual(["list", "list"]);
+  });
+});
