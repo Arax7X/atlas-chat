@@ -148,3 +148,18 @@ it("says so when the API reports an error in the middle of a reply", async () =>
   expect(text).toContain("incomplete");
   expect(text).not.toContain("sk-secret");
 });
+
+describe("replies cut at the model's length limit", () => {
+  const env = () => ({ CHAT_API_URL: "http://api" });
+  const stream = (reason) => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: "Half a" } }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: reason }] })}\n\ndata: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
+  const reply = async (upstream) => (await createChatHandler({ getEnv: env, fetchImpl: async () => upstream }).POST(post(ask))).text();
+
+  it("says so, streamed or not", async () => {
+    expect(await reply(stream("length"))).toMatch(/^Half a\n\n\[.*length limit.*"continue"/);
+    expect(await reply(Response.json({ choices: [{ message: { content: "Half a" }, finish_reason: "length" }] }))).toMatch(/length limit/);
+  });
+  it("adds nothing to a finished reply", async () => {
+    expect(await reply(stream("stop"))).toBe("Half a");
+    expect(await reply(Response.json({ choices: [{ message: { content: "All" }, finish_reason: "stop" }] }))).toBe("All");
+  });
+});
