@@ -112,3 +112,15 @@ describe("tables", () => {
     }
   });
 });
+
+describe("long and tilde fences", () => {
+  it("keeps the ``` blocks inside a four backtick fence as text", () => {
+    const blocks = parseBlocks("````markdown\nRun:\n```bash\nnpm start\n```\n````\nAfter");
+    expect(blocks[0]).toEqual({ type: "code", lang: "markdown", text: "Run:\n```bash\nnpm start\n```" });
+    expect(blocks[1].type).toBe("paragraph");
+  });
+
+  it("shows a tilde fence as code", () => {
+    expect(parseBlocks("~~~python\nprint('**hi**')\n~~~")).toEqual([{ type: "code", lang: "python", text: "print('**hi**')" }]);
+  });
+});
