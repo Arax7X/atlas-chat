@@ -308,3 +308,35 @@ describe("full storage", () => {
     await waitFor(() => expect(screen.queryByText(/would not save/)).toBeNull());
   });
 });
+
+describe("copying a reply", () => {
+  it("copies the whole reply with its formatting", async () => {
+    const { user } = setup();
+    const write = vi.spyOn(navigator.clipboard, "writeText");
+    await user.type(box(), "hi{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Copy reply" }));
+    expect(write).toHaveBeenCalledWith("Hello **there**");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+  });
+  it("is not offered while the reply is still arriving", async () => {
+    let release;
+    const gate = new Promise((r) => (release = r));
+    const fetchImpl = async (url, init = {}) => {
+      if (!init.method) return Response.json({ mode: "demo", model: null });
+      const enc = new TextEncoder();
+      return new Response(new ReadableStream({
+        async start(c) {
+          c.enqueue(enc.encode("Partial"));
+          await gate;
+          c.close();
+        },
+      }));
+    };
+    const { user } = setup({ server: { fetchImpl, calls: [] } });
+    await user.type(box(), "hi{Enter}");
+    await screen.findByText("Partial");
+    expect(screen.queryByRole("button", { name: "Copy reply" })).toBeNull();
+    await act(async () => release());
+    expect(await screen.findByRole("button", { name: "Copy reply" })).toBeTruthy();
+  });
+});

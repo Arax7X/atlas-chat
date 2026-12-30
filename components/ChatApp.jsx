@@ -18,6 +18,20 @@ import {
 } from "../lib/conversations.js";
 import { MAX_CHARS } from "../lib/chat-request.js";
 
+function CopyReply({ text }) {
+  const [state, setState] = useState("");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("Copied");
+    } catch {
+      setState("Couldn't copy");
+    }
+    setTimeout(() => setState(""), 1500);
+  };
+  return <button type="button" className="copy-reply" onClick={copy}>{state || "Copy reply"}</button>;
+}
+
 const browserStorage = () => (typeof window !== "undefined" ? window.localStorage : null);
 
 export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a) => fetch(...a), now = () => Date.now() }) {
@@ -238,6 +252,8 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
                 ) : (
                   <p className="plain">{m.content}</p>
                 )}
+                {/* A reply that is still arriving would be copied half. */}
+                {m.role === "assistant" && m.content && !(streaming && i === current.messages.length - 1) && <CopyReply text={m.content} />}
               </div>
             </article>
           ))}
