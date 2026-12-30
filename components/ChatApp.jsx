@@ -49,8 +49,10 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
   // not this tab's copy. If saving has failed, this tab's copy is the newer one.
   const unsaved = useRef(false);
   const latest = (list) => (unsaved.current || !storage ? list : loadConversations(storage));
+  const [notSaved, setNotSaved] = useState(false);
   const save = (list) => {
     unsaved.current = !saveConversations(storage, list);
+    setNotSaved(unsaved.current);
   };
 
   const persist = (conversation) => {
@@ -244,6 +246,11 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
               <span>{error}</span>
               <button onClick={retry}>Try again</button>
             </div>
+          )}
+          {notSaved && (
+            <p className="not-saved" role="alert">
+              Your browser would not save this, so recent changes will be lost on reload. Delete old conversations to free space, or export this one.
+            </p>
           )}
           <div ref={endRef} />
         </div>

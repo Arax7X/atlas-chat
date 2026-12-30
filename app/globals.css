@@ -73,6 +73,7 @@ aside { min-height: 0; display: flex; flex-direction: column; border-right: 1px 
 .typing i:nth-child(2) { animation-delay: .2s; }
 .typing i:nth-child(3) { animation-delay: .4s; }
 @keyframes pulse { to { opacity: .25; } }
+.not-saved { color: #f2bd62; font-size: 13px; }
 .error { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #5b2a33; border-radius: 10px; background: #2a1219; color: #f4b9c0; padding: 10px 14px; font-size: 13px; }
 .error button { border: 1px solid #7a3a45; border-radius: 7px; background: transparent; color: #f4c7cd; padding: 5px 10px; }
 

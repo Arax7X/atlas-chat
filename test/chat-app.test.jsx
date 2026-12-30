@@ -289,3 +289,22 @@ describe("deleting a waiting chat", () => {
     expect(calls[0].messages[0].content).toHaveLength(8000);
   });
 });
+
+describe("full storage", () => {
+  it("warns that the chat is not saved, and stops warning once saving works", async () => {
+    const storage = memoryStorage();
+    const write = storage.setItem;
+    let full = true;
+    storage.setItem = (k, v) => {
+      if (full) throw new Error("QuotaExceeded");
+      write(k, v);
+    };
+    const { user } = setup({ storage });
+    await user.type(box(), "one{Enter}");
+    expect(await screen.findByText(/would not save/)).toBeTruthy();
+
+    full = false;
+    await user.type(box(), "two{Enter}");
+    await waitFor(() => expect(screen.queryByText(/would not save/)).toBeNull());
+  });
+});
