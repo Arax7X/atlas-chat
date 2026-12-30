@@ -34,11 +34,15 @@ describe("validateMessages", () => {
     expect(validateMessages({ messages })[1].content).toBe(reply);
     expect(validateMessages({ messages: [messages[0], { role: "assistant", content: "x".repeat(70000) }, messages[2]] })[1].content).toHaveLength(64000);
   });
+  it("never starts a shortened history with a reply", () => {
+    const long = Array.from({ length: 31 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `m${i}` }));
+    expect(validateMessages({ messages: long })[0].role).toBe("user");
+  });
   it("keeps only the most recent 30 messages and caps their length", () => {
     const many = Array.from({ length: 41 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: i === 40 ? "x".repeat(9000) : `m${i}` }));
     const out = validateMessages({ messages: many });
-    expect(out).toHaveLength(30);
-    expect(out[0].content).toBe("m11");
+    expect(out).toHaveLength(29);
+    expect(out[0]).toEqual({ role: "user", content: "m12" });
     expect(out.at(-1).content).toHaveLength(8000);
   });
 });
