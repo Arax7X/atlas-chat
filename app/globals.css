@@ -87,3 +87,7 @@ aside { min-height: 0; display: flex; flex-direction: column; border-right: 1px 
 .composer .stop { background: #dce6f2; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
 .history-search { width: 100%; margin: 8px 0; padding: 8px 10px; border: 1px solid #8884; border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+
+/* Long words and addresses wrap inside the bubble instead of running off the page. */
+.bubble { overflow-wrap: anywhere; }
+.bubble th, .bubble td { overflow-wrap: normal; }
