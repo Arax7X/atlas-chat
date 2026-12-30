@@ -28,6 +28,12 @@ describe("validateMessages", () => {
   ])("rejects bad input %#", (body, msg) => {
     expect(() => validateMessages(body)).toThrow(msg);
   });
+  it("sends a long earlier reply back whole, so a follow-up can be about its end", () => {
+    const reply = "x".repeat(20000) + "THE END";
+    const messages = [{ role: "user", content: "hi" }, { role: "assistant", content: reply }, { role: "user", content: "explain the end" }];
+    expect(validateMessages({ messages })[1].content).toBe(reply);
+    expect(validateMessages({ messages: [messages[0], { role: "assistant", content: "x".repeat(70000) }, messages[2]] })[1].content).toHaveLength(64000);
+  });
   it("keeps only the most recent 30 messages and caps their length", () => {
     const many = Array.from({ length: 41 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: i === 40 ? "x".repeat(9000) : `m${i}` }));
     const out = validateMessages({ messages: many });

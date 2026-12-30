@@ -6,7 +6,7 @@ A clean chat interface for any OpenAI-compatible API: OpenAI, Groq, Together, Op
 
 - **Streaming replies.** The answer appears as the model writes it, and a Stop button cancels it.
 - **Saved conversations.** They're kept in your browser and grouped into Today, Yesterday and Earlier, and each can be reopened or deleted.
-- **Full context.** The whole conversation is sent, so follow-up questions work. The last 30 messages are kept.
+- **Full context.** The whole conversation is sent, so follow-up questions work. The last 30 messages are sent. A message you type can be up to 8,000 characters; earlier replies are sent back whole up to 64,000.
 - **Safe formatting.** Code blocks have a copy button, and bold, lists, tables, quotes, dividing lines and links are supported. Replies are never inserted as HTML, and only `http` and `https` links are clickable.
 - **Private API key.** The browser talks to `/api/chat` on your own server, which adds the key, so the key never reaches visitors.
 - **Clear errors.** A wrong key, an unknown model or rate limiting each get a specific message and a **Try again** button.
