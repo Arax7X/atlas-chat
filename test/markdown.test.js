@@ -180,3 +180,12 @@ describe("nested lists", () => {
     expect(inner.nested[0][0].items[0]).toEqual([{ type: "text", text: "deep" }]);
   });
 });
+
+describe("bold around asterisks", () => {
+  it("stays bold when it holds a * or code with stars in it", () => {
+    for (const text of ["O(n*m)", "Use `*args` here", "`**kwargs`", "very *important* step"]) {
+      expect(parseInline(`**${text}**`)).toMatchObject([{ type: "bold", text }]);
+    }
+    expect(parseInline("**/*.js and **/*.ts, 2 ** 3 ** 4")).toEqual([{ type: "text", text: "**/*.js and **/*.ts, 2 ** 3 ** 4" }]);
+  });
+});
