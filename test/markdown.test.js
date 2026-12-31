@@ -148,3 +148,10 @@ describe("quotes and dividing lines", () => {
     expect(parseBlocks("a | b\n--- | ---\n1 | 2")[0].type).toBe("table");
   });
 });
+
+describe("plus bullets", () => {
+  it("reads lines that start with + as a list", () => {
+    expect(parseBlocks("+ one\n+ two")[0]).toMatchObject({ type: "list", ordered: false, items: [[{ text: "one" }], [{ text: "two" }]] });
+    expect(parseBlocks("1 + 2 = 3")[0].type).toBe("paragraph");
+  });
+});
