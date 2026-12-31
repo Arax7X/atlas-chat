@@ -134,7 +134,10 @@ describe("wrapped list items", () => {
 
   it("does not swallow an indented code block or sub-list", () => {
     expect(parseBlocks("1. Run\n   ```\n   npm test\n   ```").map((b) => b.type)).toEqual(["list", "code"]);
-    expect(parseBlocks("1. Run\n   - quietly").map((b) => b.type)).toEqual(["list", "list"]);
+    const [list, ...rest] = parseBlocks("1. Run\n   - quietly");
+    expect(rest).toEqual([]);
+    expect(list.items).toEqual([[{ type: "text", text: "Run" }]]);
+    expect(list.nested[0][0].type).toBe("list");
   });
 });
 
@@ -164,5 +167,16 @@ describe("bare web addresses", () => {
   it("are left alone inside code and are not doubled inside a link", () => {
     expect(parseInline("`https://example.com`")).toEqual([{ type: "code", text: "https://example.com" }]);
     expect(parseInline("[https://a.com](https://a.com)")).toEqual([{ type: "link", text: "https://a.com", href: "https://a.com" }]);
+  });
+});
+
+describe("nested lists", () => {
+  it("keeps an indented list inside its item and the numbering unbroken", () => {
+    const blocks = parseBlocks("1. one\n   - a\n     - deep\n   - b\n2. two");
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0].items).toHaveLength(2);
+    const inner = blocks[0].nested[0][0];
+    expect(inner.items).toHaveLength(2);
+    expect(inner.nested[0][0].items[0]).toEqual([{ type: "text", text: "deep" }]);
   });
 });

@@ -43,7 +43,7 @@ function Blocks({ blocks }) {
     if (b.type === "code") return <CodeBlock key={i} lang={b.lang} text={b.text} />;
     if (b.type === "list") {
       const List = b.ordered ? "ol" : "ul";
-      return <List key={i} start={b.start}>{b.items.map((item, j) => <li key={j}><Inline tokens={item} /></li>)}</List>;
+      return <List key={i} start={b.start}>{b.items.map((item, j) => <li key={j}><Inline tokens={item} />{b.nested?.[j] && <Blocks blocks={b.nested[j]} />}</li>)}</List>;
     }
     if (b.type === "table") {
       const row = (Cell, cellsOfRow) => cellsOfRow.map((cell, j) => <Cell key={j} style={b.align[j] ? { textAlign: b.align[j] } : undefined}><Inline tokens={cell} /></Cell>);
