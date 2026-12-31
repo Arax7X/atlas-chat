@@ -155,3 +155,14 @@ describe("plus bullets", () => {
     expect(parseBlocks("1 + 2 = 3")[0].type).toBe("paragraph");
   });
 });
+
+describe("bare web addresses", () => {
+  it("become links without the punctuation that follows", () => {
+    expect(parseInline("See https://example.com/a_(b), then (http://x.io/p?q=1).").filter((t) => t.type === "link").map((t) => t.href))
+      .toEqual(["https://example.com/a_(b)", "http://x.io/p?q=1"]);
+  });
+  it("are left alone inside code and are not doubled inside a link", () => {
+    expect(parseInline("`https://example.com`")).toEqual([{ type: "code", text: "https://example.com" }]);
+    expect(parseInline("[https://a.com](https://a.com)")).toEqual([{ type: "link", text: "https://a.com", href: "https://a.com" }]);
+  });
+});
