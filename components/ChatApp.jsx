@@ -136,13 +136,28 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     setError("");
   }
 
+  // The last deleted chat, kept until something else is done, in case it was a slip.
+  const [undo, setUndo] = useState(null);
+
   function remove(id) {
+    const gone = current.id === id ? current : conversations.find((c) => c.id === id);
+    // A reply still on its way will not be added once the chat is gone.
+    if (gone) setUndo({ ...gone, messages: gone.messages.filter((m) => m.content) });
     deleted.current.add(id);
     if (current.id === id) abortRef.current?.abort();
     const next = removeConversation(latest(conversations), id);
     setConversations(next);
     save(next);
     if (current.id === id) setCurrent(createConversation(now()));
+  }
+
+  function restore() {
+    deleted.current.delete(undo.id);
+    const next = upsert(latest(conversations), undo);
+    setConversations(next);
+    save(next);
+    if (current.messages.length === 0) setCurrent(undo);
+    setUndo(null);
   }
 
   function exportCurrent() {
@@ -161,6 +176,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     setError("");
     setInput("");
     follow.current = true;
+    setUndo(null);
     // Writing in a chat that another tab deleted keeps it after all.
     deleted.current.delete(base.id);
 
@@ -242,6 +258,12 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
             </section>
           ))}
         </nav>
+        {undo && (
+          <div className="undo" role="status">
+            <span>Deleted “{undo.title}”</span>
+            <button type="button" onClick={restore}>Undo</button>
+          </div>
+        )}
         <div className="profile">
           <span className={`status-dot${mode?.mode === "live" ? "" : " idle"}`} />
           <div><strong>Atlas Assistant</strong><small data-testid="mode">{status}</small></div>

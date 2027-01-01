@@ -117,3 +117,7 @@ aside { min-height: 0; display: flex; flex-direction: column; border-right: 1px 
 @media (hover: none) {
   .history-delete { opacity: 1; }
 }
+
+.undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 6px; font-size: 12px; color: #a3b3c4; }
+.undo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo button { border: 1px solid #2b4057; border-radius: 7px; background: #132238; color: #dce6f2; padding: 4px 10px; }

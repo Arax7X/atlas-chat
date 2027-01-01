@@ -399,3 +399,17 @@ describe("reloading while a reply arrives", () => {
     await act(async () => end());
   });
 });
+
+describe("undoing a delete", () => {
+  it("brings the chat back, on screen and in storage", async () => {
+    const { user, storage } = setup();
+    await user.type(box(), "precious{Enter}");
+    await screen.findByText("there");
+    await user.click(screen.getByRole("button", { name: "Delete precious" }));
+    expect(storage.data[STORAGE_KEY]).toBe("[]");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(within(log()).getByText("there")).toBeTruthy();
+    expect(JSON.parse(storage.data[STORAGE_KEY])[0].title).toBe("precious");
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+});
