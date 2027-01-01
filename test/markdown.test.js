@@ -189,3 +189,16 @@ describe("bold around asterisks", () => {
     expect(parseInline("**/*.js and **/*.ts, 2 ** 3 ** 4")).toEqual([{ type: "text", text: "**/*.js and **/*.ts, 2 ** 3 ** 4" }]);
   });
 });
+
+describe("addresses in Chinese and Japanese text", () => {
+  it("ends the link at full-width punctuation and curly quotes", async () => {
+    const { parseInline } = await import("../lib/markdown.js");
+    const href = (text) => parseInline(text).find((t) => t.type === "link").href;
+    expect(href("詳しくは https://example.com/a。次の文です")).toBe("https://example.com/a");
+    expect(href("（https://example.com）を参照")).toBe("https://example.com");
+    expect(href("see https://example.com/b，然后")).toBe("https://example.com/b");
+    expect(href("“https://example.com/c”")).toBe("https://example.com/c");
+    expect(href("https://ja.wikipedia.org/wiki/東京")).toBe("https://ja.wikipedia.org/wiki/東京");
+    expect(href("https://ja.wikipedia.org/wiki/佐々木")).toBe("https://ja.wikipedia.org/wiki/佐々木");
+  });
+});
