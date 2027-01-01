@@ -86,6 +86,17 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     });
   };
 
+  // A reply still arriving is saved if the page is reloaded or closed.
+  const arriving = useRef(null);
+  useEffect(() => {
+    const keep = () => {
+      const chat = arriving.current;
+      if (chat && !deleted.current.has(chat.id)) save(upsert(latest(shown.current.conversations), chat));
+    };
+    window.addEventListener("pagehide", keep);
+    return () => window.removeEventListener("pagehide", keep);
+  }, [storage]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Show what other tabs change.
   const shown = useRef({});
   shown.current = { conversations, current, streaming };
@@ -155,6 +166,8 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
 
     let conversation = addMessage(base, { role: "user", content }, now());
     const history = conversation.messages;
+    // Saved now, so the question survives a reload while the answer is on its way.
+    persist(conversation);
     conversation = addMessage(conversation, { role: "assistant", content: "" }, now());
     setCurrent(conversation);
     setStreaming(true);
@@ -180,6 +193,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
         if (done) break;
         reply += decoder.decode(value, { stream: true });
         conversation = setLastContent(conversation, reply);
+        arriving.current = conversation;
         setCurrent(conversation);
       }
     } catch (err) {
@@ -190,6 +204,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
         // The person may have moved to another chat while waiting.
         setCurrent((shown) => (shown.id === conversation.id ? conversation : shown));
       }
+      arriving.current = null;
       persist(conversation);
       setStreaming(false);
       abortRef.current = null;

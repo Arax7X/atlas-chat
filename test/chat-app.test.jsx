@@ -375,3 +375,27 @@ describe("following a reply", () => {
     delete Element.prototype.scrollIntoView;
   });
 });
+
+describe("reloading while a reply arrives", () => {
+  it("keeps the question, and the part of the reply that had arrived", async () => {
+    let push;
+    let end;
+    const fetchImpl = async (url, init = {}) => {
+      if (!init.method) return Response.json({ mode: "demo", model: null });
+      return new Response(new ReadableStream({
+        start(c) {
+          push = (t) => c.enqueue(new TextEncoder().encode(t));
+          end = () => c.close();
+        },
+      }));
+    };
+    const { user, storage } = setup({ server: { fetchImpl, calls: [] } });
+    const saved = () => JSON.parse(storage.data[STORAGE_KEY])[0].messages.map((m) => m.content);
+    await user.type(box(), "slow one{Enter}");
+    await waitFor(() => expect(saved()).toEqual(["slow one"]));
+    await act(async () => push("half an ans"));
+    act(() => { window.dispatchEvent(new Event("pagehide")); });
+    expect(saved()).toEqual(["slow one", "half an ans"]);
+    await act(async () => end());
+  });
+});
