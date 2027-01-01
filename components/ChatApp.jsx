@@ -138,6 +138,10 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
 
   // The last deleted chat, kept until something else is done, in case it was a slip.
   const [undo, setUndo] = useState(null);
+  const undoRef = useRef(null);
+  useEffect(() => {
+    if (undo) undoRef.current?.focus();
+  }, [undo]);
 
   function remove(id) {
     const gone = current.id === id ? current : conversations.find((c) => c.id === id);
@@ -158,6 +162,8 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     save(next);
     if (current.messages.length === 0) setCurrent(undo);
     setUndo(null);
+    // The Undo button is gone now, so the keyboard goes to the message box.
+    inputRef.current?.focus();
   }
 
   function exportCurrent() {
@@ -261,7 +267,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
         {undo && (
           <div className="undo" role="status">
             <span>Deleted “{undo.title}”</span>
-            <button type="button" onClick={restore}>Undo</button>
+            <button type="button" ref={undoRef} onClick={restore}>Undo</button>
           </div>
         )}
         <div className="profile">

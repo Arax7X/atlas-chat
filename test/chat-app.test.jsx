@@ -413,3 +413,16 @@ describe("undoing a delete", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 });
+
+describe("keyboard focus around a delete", () => {
+  it("moves to Undo, then to the message box", async () => {
+    const { user } = setup();
+    await user.type(box(), "focus me{Enter}");
+    await screen.findByText("there");
+    screen.getByRole("button", { name: "Delete focus me" }).focus();
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(box());
+  });
+});
