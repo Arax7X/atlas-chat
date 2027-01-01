@@ -202,3 +202,12 @@ describe("addresses in Chinese and Japanese text", () => {
     expect(href("https://ja.wikipedia.org/wiki/佐々木")).toBe("https://ja.wikipedia.org/wiki/佐々木");
   });
 });
+
+describe("very deep quotes", () => {
+  it("are cut off instead of overflowing the stack", () => {
+    const blocks = parseBlocks(`${">".repeat(20000)} hi`);
+    let depth = 0;
+    for (let b = blocks[0]; b?.type === "quote"; b = b.blocks[0]) depth++;
+    expect(depth).toBe(20);
+  });
+});
