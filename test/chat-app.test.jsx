@@ -340,3 +340,38 @@ describe("copying a reply", () => {
     expect(await screen.findByRole("button", { name: "Copy reply" })).toBeTruthy();
   });
 });
+
+describe("following a reply", () => {
+  it("stops scrolling once the reader has scrolled up, until they send again", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    let push;
+    let end;
+    const fetchImpl = async (url, init = {}) => {
+      if (!init.method) return Response.json({ mode: "demo", model: null });
+      return new Response(new ReadableStream({
+        start(c) {
+          push = (t) => c.enqueue(new TextEncoder().encode(t));
+          end = () => c.close();
+        },
+      }));
+    };
+    const { user } = setup({ server: { fetchImpl, calls: [] } });
+    await user.type(box(), "long{Enter}");
+    await act(async () => push("one "));
+    Object.defineProperties(log(), {
+      scrollHeight: { value: 2000, configurable: true },
+      clientHeight: { value: 500, configurable: true },
+      scrollTop: { value: 300, configurable: true, writable: true },
+    });
+    act(() => { log().dispatchEvent(new Event("scroll")); });
+    scroll.mockClear();
+    await act(async () => push("two "));
+    expect(scroll).not.toHaveBeenCalled();
+    await act(async () => end());
+    await user.type(box(), "again{Enter}");
+    expect(scroll).toHaveBeenCalled();
+    await act(async () => end());
+    delete Element.prototype.scrollIntoView;
+  });
+});

@@ -55,9 +55,17 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
       .catch(() => setMode(null));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Follow a reply as it grows, but not once the reader has scrolled up.
+  const follow = useRef(true);
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: "end" });
+    follow.current = true;
+  }, [current.id]);
+  useEffect(() => {
+    if (follow.current) endRef.current?.scrollIntoView?.({ block: "end" });
   }, [current.messages]);
+  const onScroll = ({ currentTarget: box }) => {
+    follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  };
 
   // Another tab may have saved since this one loaded, so change what is stored now,
   // not this tab's copy. If saving has failed, this tab's copy is the newer one.
@@ -141,6 +149,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
     if (!content || content.length > MAX_CHARS || streaming) return;
     setError("");
     setInput("");
+    follow.current = true;
     // Writing in a chat that another tab deleted keeps it after all.
     deleted.current.delete(base.id);
 
@@ -232,7 +241,7 @@ export default function ChatApp({ storage = browserStorage(), fetchImpl = (...a)
           </div>
         </header>
 
-        <div className="messages" role="log" aria-label="Messages" aria-live="polite">
+        <div className="messages" role="log" aria-label="Messages" aria-live="polite" onScroll={onScroll}>
           {empty && (
             <div className="welcome">
               <h1>How can I help you today?</h1>
