@@ -163,3 +163,20 @@ describe("replies cut at the model's length limit", () => {
     expect(await reply(Response.json({ choices: [{ message: { content: "All" }, finish_reason: "stop" }] }))).toBe("All");
   });
 });
+
+describe("a question that was never answered", () => {
+  it("is sent together with the next one, so that turns still alternate", async () => {
+    const { validateMessages } = await import("../lib/chat-request.js");
+    const messages = [
+      { role: "user", content: "hi" },
+      { role: "assistant", content: "hello" },
+      { role: "user", content: "first try" },
+      { role: "user", content: "second try" },
+    ];
+    expect(validateMessages({ messages })).toEqual([
+      { role: "user", content: "hi" },
+      { role: "assistant", content: "hello" },
+      { role: "user", content: "first try\n\nsecond try" },
+    ]);
+  });
+});
