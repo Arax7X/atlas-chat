@@ -19,3 +19,9 @@ describe("small and touch screens", () => {
     expect(css).toMatch(/@media \(hover: none\) \{\s*\.history-delete \{ opacity: 1; \}/);
   });
 });
+
+describe("long titles", () => {
+  it("cannot widen the chat column past the screen", () => {
+    expect(css).toMatch(/\.conversation \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  });
+});
