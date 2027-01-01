@@ -211,3 +211,16 @@ describe("very deep quotes", () => {
     expect(depth).toBe(20);
   });
 });
+
+describe("escaped marks", () => {
+  it("shows the mark without its backslash and without formatting", async () => {
+    const { parseInline } = await import("../lib/markdown.js");
+    expect(parseInline("2 \\* 3 \\* 4 and \\_\\_init\\_\\_ \\# \\` \\~")).toEqual([{ type: "text", text: "2 * 3 * 4 and __init__ # ` ~" }]);
+    expect(parseInline("**a \\* b**")).toEqual([{ type: "bold", text: "a \\* b", children: [{ type: "text", text: "a * b" }] }]);
+    // Code, LaTeX and Windows paths keep their backslashes.
+    expect(parseInline("`a \\* b` \\[x\\] C:\\new")).toEqual([
+      { type: "code", text: "a \\* b" },
+      { type: "text", text: " \\[x\\] C:\\new" },
+    ]);
+  });
+});
