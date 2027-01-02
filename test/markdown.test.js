@@ -231,3 +231,11 @@ it("does not turn a wrapped line that opens with a year into a list", () => {
   expect(parseBlocks("Do this\n1. Run it").map((b) => b.type)).toEqual(["paragraph", "list"]);
   expect(parseBlocks("3. Third\n4. Fourth")[0]).toMatchObject({ type: "list", start: 3 });
 });
+
+it("reads a link that carries a title", () => {
+  expect(parseInline('[docs](https://example.com/a "The docs") here')).toEqual([
+    { type: "link", text: "docs", href: "https://example.com/a" },
+    { type: "text", text: " here" },
+  ]);
+  expect(parseInline("[b](https://example.com/b 'B')")).toEqual([{ type: "link", text: "b", href: "https://example.com/b" }]);
+});
