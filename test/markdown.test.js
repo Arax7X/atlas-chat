@@ -224,3 +224,10 @@ describe("escaped marks", () => {
     ]);
   });
 });
+
+it("does not turn a wrapped line that opens with a year into a list", () => {
+  expect(parseBlocks("The year was\n1984. It was cold.").map((b) => b.type)).toEqual(["paragraph"]);
+  expect(parseBlocks("The steps:\n3. Run it").map((b) => b.type)).toEqual(["paragraph", "list"]);
+  expect(parseBlocks("Do this\n1. Run it").map((b) => b.type)).toEqual(["paragraph", "list"]);
+  expect(parseBlocks("3. Third\n4. Fourth")[0]).toMatchObject({ type: "list", start: 3 });
+});
