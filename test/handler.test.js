@@ -142,7 +142,7 @@ it("says so when the API reports an error in the middle of a reply", async () =>
     getEnv: () => ({ CHAT_API_URL: "https://api.test/v1" }),
     fetchImpl: async () => new Response(sse, { headers: { "content-type": "text/event-stream" } }),
   });
-  const request = new Request("http://app.test/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hi" }] }) });
+  const request = new Request("http://app.test/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "hi" }] }) });
   const text = await (await POST(request)).text();
   expect(text).toContain("Half");
   expect(text).toContain("incomplete");
@@ -179,4 +179,16 @@ describe("a question that was never answered", () => {
       { role: "user", content: "first try\n\nsecond try" },
     ]);
   });
+});
+
+it("refuses a body that another site could send without permission", async () => {
+  let calls = 0;
+  const h = createChatHandler({ getEnv: () => ({ CHAT_API_URL: "http://api.test", CHAT_API_KEY: "k" }), fetchImpl: async () => { calls += 1; return Response.json({ message: "hi" }); } });
+  for (const type of ["text/plain", "application/x-www-form-urlencoded", "text/plain; application/json"]) {
+    const res = await h.POST(new Request("http://localhost/api/chat", { method: "POST", headers: { "Content-Type": type }, body: JSON.stringify(ask) }));
+    expect(res.status).toBe(415);
+  }
+  expect(calls).toBe(0);
+  const ok = await h.POST(new Request("http://localhost/api/chat", { method: "POST", headers: { "Content-Type": "Application/JSON; charset=utf-8" }, body: JSON.stringify(ask) }));
+  expect(ok.status).toBe(200);
 });
